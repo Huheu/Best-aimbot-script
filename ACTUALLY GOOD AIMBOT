@@ -1,0 +1,344 @@
+wait("0.2")
+-- Simple Clean Aimbot UI v2.2 (Ultra Clean & Modern Design)
+-- LocalScript → StarterPlayerScripts
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Camera = workspace.CurrentCamera
+
+local player = Players.LocalPlayer
+
+-- Settings
+local aimbotEnabled = false
+local wallCheckEnabled = true
+local teamCheckEnabled = true
+local fov = 180
+local smoothness = 0.18
+local targetLock = nil
+
+local isMobile = UserInputService.TouchEnabled
+
+-- ScreenGui
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "UltraCleanAimbot"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = player:WaitForChild("PlayerGui")
+
+-- Main Frame - Sleeker Design
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 320, 0, 420)
+mainFrame.Position = UDim2.new(0.5, -160, 0.5, -210)
+mainFrame.BackgroundColor3 = Color3.fromRGB(22, 22, 25)
+mainFrame.BorderSizePixel = 0
+mainFrame.Active = true
+mainFrame.Draggable = true
+mainFrame.Parent = screenGui
+
+local mainCorner = Instance.new("UICorner")
+mainCorner.CornerRadius = UDim.new(0, 16)
+mainCorner.Parent = mainFrame
+
+local mainStroke = Instance.new("UIStroke")
+mainStroke.Color = Color3.fromRGB(55, 55, 65)
+mainStroke.Thickness = 1.2
+mainStroke.Parent = mainFrame
+
+-- Title Bar with Gradient
+local titleBar = Instance.new("Frame")
+titleBar.Size = UDim2.new(1, 0, 0, 56)
+titleBar.BackgroundColor3 = Color3.fromRGB(28, 28, 32)
+titleBar.BorderSizePixel = 0
+titleBar.Parent = mainFrame
+
+local titleCorner = Instance.new("UICorner", titleBar)
+titleCorner.CornerRadius = UDim.new(0, 16)
+
+local titleGradient = Instance.new("UIGradient")
+titleGradient.Color = ColorSequence.new{
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(45, 45, 55)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(28, 28, 32))
+}
+titleGradient.Rotation = 90
+titleGradient.Parent = titleBar
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, -110, 1, 0)
+title.Position = UDim2.new(0, 20, 0, 0)
+title.BackgroundTransparency = 1
+title.Text = "Aimbot"
+title.TextColor3 = Color3.fromRGB(240, 240, 245)
+title.TextScaled = true
+title.Font = Enum.Font.GothamBlack
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Parent = titleBar
+
+-- Close Button
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size = UDim2.new(0, 42, 0, 42)
+closeBtn.Position = UDim2.new(1, -50, 0, 7)
+closeBtn.BackgroundColor3 = Color3.fromRGB(235, 75, 75)
+closeBtn.Text = "✕"
+closeBtn.TextColor3 = Color3.new(1,1,1)
+closeBtn.TextScaled = true
+closeBtn.Font = Enum.Font.GothamBold
+closeBtn.Parent = titleBar
+Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 10)
+
+-- Content Frame
+local content = Instance.new("Frame")
+content.Size = UDim2.new(1, -28, 1, -78)
+content.Position = UDim2.new(0, 14, 0, 64)
+content.BackgroundTransparency = 1
+content.Parent = mainFrame
+
+-- Section Labels
+local function createSectionLabel(text, posY)
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.new(1, 0, 0, 22)
+	label.Position = UDim2.new(0, 0, 0, posY)
+	label.BackgroundTransparency = 1
+	label.Text = text
+	label.TextColor3 = Color3.fromRGB(160, 160, 170)
+	label.TextScaled = true
+	label.Font = Enum.Font.GothamSemibold
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.Parent = content
+	return label
+end
+
+-- Toggles
+createSectionLabel("MAIN", 0)
+
+local toggleBtn = Instance.new("TextButton")
+toggleBtn.Size = UDim2.new(1, 0, 0, 58)
+toggleBtn.Position = UDim2.new(0, 0, 0, 28)
+toggleBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 45)
+toggleBtn.Text = "Aimbot: OFF"
+toggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+toggleBtn.TextScaled = true
+toggleBtn.Font = Enum.Font.GothamSemibold
+toggleBtn.Parent = content
+Instance.new("UICorner", toggleBtn).CornerRadius = UDim.new(0, 12)
+
+local teamToggle = Instance.new("TextButton")
+teamToggle.Size = UDim2.new(1, 0, 0, 52)
+teamToggle.Position = UDim2.new(0, 0, 0, 95)
+teamToggle.BackgroundColor3 = Color3.fromRGB(40, 40, 45)
+teamToggle.Text = "Team Check: ON"
+teamToggle.TextColor3 = Color3.new(1,1,1)
+teamToggle.TextScaled = true
+teamToggle.Font = Enum.Font.GothamSemibold
+teamToggle.Parent = content
+Instance.new("UICorner", teamToggle).CornerRadius = UDim.new(0, 12)
+
+local wallToggle = Instance.new("TextButton")
+wallToggle.Size = UDim2.new(1, 0, 0, 52)
+wallToggle.Position = UDim2.new(0, 0, 0, 155)
+wallToggle.BackgroundColor3 = Color3.fromRGB(40, 40, 45)
+wallToggle.Text = "Wall Check: ON"
+wallToggle.TextColor3 = Color3.new(1,1,1)
+wallToggle.TextScaled = true
+wallToggle.Font = Enum.Font.GothamSemibold
+wallToggle.Parent = content
+Instance.new("UICorner", wallToggle).CornerRadius = UDim.new(0, 12)
+
+-- Sliders Section
+createSectionLabel("AIM SETTINGS", 220)
+
+local fovLabel = Instance.new("TextLabel")
+fovLabel.Size = UDim2.new(1, 0, 0, 24)
+fovLabel.Position = UDim2.new(0, 0, 0, 248)
+fovLabel.BackgroundTransparency = 1
+fovLabel.Text = "FOV: " .. fov
+fovLabel.TextColor3 = Color3.fromRGB(220, 220, 225)
+fovLabel.TextXAlignment = Enum.TextXAlignment.Left
+fovLabel.Font = Enum.Font.Gotham
+fovLabel.TextSize = 15
+fovLabel.Parent = content
+
+local fovSliderBg = Instance.new("Frame")
+fovSliderBg.Size = UDim2.new(1, 0, 0, 10)
+fovSliderBg.Position = UDim2.new(0, 0, 0, 275)
+fovSliderBg.BackgroundColor3 = Color3.fromRGB(48, 48, 53)
+fovSliderBg.Parent = content
+Instance.new("UICorner", fovSliderBg).CornerRadius = UDim.new(1, 0)
+
+local fovFill = Instance.new("Frame")
+fovFill.Size = UDim2.new(fov/650, 0, 1, 0)
+fovFill.BackgroundColor3 = Color3.fromRGB(80, 180, 255)
+fovFill.Parent = fovSliderBg
+Instance.new("UICorner", fovFill).CornerRadius = UDim.new(1, 0)
+
+local smoothLabel = Instance.new("TextLabel")
+smoothLabel.Size = UDim2.new(1, 0, 0, 24)
+smoothLabel.Position = UDim2.new(0, 0, 0, 295)
+smoothLabel.BackgroundTransparency = 1
+smoothLabel.Text = "Smoothness: " .. math.floor(smoothness*100) .. "%"
+smoothLabel.TextColor3 = Color3.fromRGB(220, 220, 225)
+smoothLabel.TextXAlignment = Enum.TextXAlignment.Left
+smoothLabel.Font = Enum.Font.Gotham
+smoothLabel.TextSize = 15
+smoothLabel.Parent = content
+
+local smoothSliderBg = Instance.new("Frame")
+smoothSliderBg.Size = UDim2.new(1, 0, 0, 10)
+smoothSliderBg.Position = UDim2.new(0, 0, 0, 322)
+smoothSliderBg.BackgroundColor3 = Color3.fromRGB(48, 48, 53)
+smoothSliderBg.Parent = content
+Instance.new("UICorner", smoothSliderBg).CornerRadius = UDim.new(1, 0)
+
+local smoothFill = Instance.new("Frame")
+smoothFill.Size = UDim2.new(smoothness, 0, 1, 0)
+smoothFill.BackgroundColor3 = Color3.fromRGB(80, 180, 255)
+smoothFill.Parent = smoothSliderBg
+Instance.new("UICorner", smoothFill).CornerRadius = UDim.new(1, 0)
+
+-- Switch Target Button (Floating, modern)
+local switchBtn = Instance.new("TextButton")
+switchBtn.Size = UDim2.new(0, 155, 0, 58)
+switchBtn.Position = UDim2.new(1, -170, 1, -75)
+switchBtn.BackgroundColor3 = Color3.fromRGB(65, 140, 230)
+switchBtn.Text = "Switch Target"
+switchBtn.TextColor3 = Color3.new(1,1,1)
+switchBtn.TextScaled = true
+switchBtn.Font = Enum.Font.GothamBold
+switchBtn.Parent = screenGui
+Instance.new("UICorner", switchBtn).CornerRadius = UDim.new(0, 14)
+
+local switchStroke = Instance.new("UIStroke", switchBtn)
+switchStroke.Color = Color3.fromRGB(100, 170, 255)
+switchStroke.Thickness = 1.5
+
+-- Functions
+local function isSameTeam(targetPlayer)
+	if not teamCheckEnabled then return false end
+	return player.Team == targetPlayer.Team
+end
+
+local function isVisible(target)
+	if not wallCheckEnabled then return true end
+	local origin = Camera.CFrame.Position
+	local direction = (target.Position - origin)
+	local ray = Ray.new(origin, direction)
+	local hit = workspace:FindPartOnRayWithIgnoreList(ray, {player.Character})
+	return hit == nil or hit:IsDescendantOf(target.Parent)
+end
+
+local function getClosestTarget()
+	local closest = nil
+	local shortest = math.huge
+	local center = Vector2.new(Camera.ViewportSize.X/2, Camera.ViewportSize.Y/2)
+
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= player and p.Character and p.Character:FindFirstChild("Head") then
+			if teamCheckEnabled and player.Team == p.Team then continue end
+			
+			local head = p.Character.Head
+			if isVisible(head) then
+				local screenPos, onScreen = Camera:WorldToViewportPoint(head.Position)
+				if onScreen then
+					local dist = (Vector2.new(screenPos.X, screenPos.Y) - center).Magnitude
+					if dist < fov and dist < shortest then
+						shortest = dist
+						closest = head
+					end
+				end
+			end
+		end
+	end
+	return closest
+end
+
+-- Aimbot
+local connection
+local function startAimbot()
+	if connection then connection:Disconnect() end
+	connection = RunService.RenderStepped:Connect(function()
+		if not aimbotEnabled then return end
+		local target = targetLock or getClosestTarget()
+		if target then
+			local targetCFrame = CFrame.lookAt(Camera.CFrame.Position, target.Position)
+			Camera.CFrame = Camera.CFrame:Lerp(targetCFrame, smoothness)
+		end
+	end)
+end
+
+local function stopAimbot()
+	if connection then connection:Disconnect() connection = nil end
+end
+
+-- Button Connections
+toggleBtn.MouseButton1Click:Connect(function()
+	aimbotEnabled = not aimbotEnabled
+	toggleBtn.Text = "Aimbot: " .. (aimbotEnabled and "ON" or "OFF")
+	toggleBtn.BackgroundColor3 = aimbotEnabled and Color3.fromRGB(40, 170, 90) or Color3.fromRGB(40,40,45)
+	if aimbotEnabled then startAimbot() else stopAimbot() targetLock = nil end
+end)
+
+teamToggle.MouseButton1Click:Connect(function()
+	teamCheckEnabled = not teamCheckEnabled
+	teamToggle.Text = "Team Check: " .. (teamCheckEnabled and "ON" or "OFF")
+end)
+
+wallToggle.MouseButton1Click:Connect(function()
+	wallCheckEnabled = not wallCheckEnabled
+	wallToggle.Text = "Wall Check: " .. (wallCheckEnabled and "ON" or "OFF")
+end)
+
+-- Sliders
+local function makeSlider(sliderBg, fill, label, maxVal, updateFunc)
+	sliderBg.InputBegan:Connect(function(inp)
+		if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+			local conn = UserInputService.InputChanged:Connect(function(mv)
+				if mv.UserInputType == Enum.UserInputType.MouseMovement or mv.UserInputType == Enum.UserInputType.Touch then
+					local rel = math.clamp((mv.Position.X - sliderBg.AbsolutePosition.X) / sliderBg.AbsoluteSize.X, 0, 1)
+					fill.Size = UDim2.new(rel, 0, 1, 0)
+					updateFunc(rel)
+				end
+			end)
+			UserInputService.InputEnded:Connect(function(e) if e.UserInputType == Enum.UserInputType.MouseButton1 or e.UserInputType == Enum.UserInputType.Touch then conn:Disconnect() end end)
+		end
+	end)
+end
+
+makeSlider(fovSliderBg, fovFill, fovLabel, 650, function(r)
+	fov = math.floor(r * 650)
+	fovLabel.Text = "FOV: " .. fov
+end)
+
+makeSlider(smoothSliderBg, smoothFill, smoothLabel, 1, function(r)
+	smoothness = math.clamp(r, 0.04, 0.88)
+	smoothLabel.Text = "Smoothness: " .. math.floor(smoothness * 100) .. "%"
+end)
+
+switchBtn.MouseButton1Click:Connect(function()
+	targetLock = getClosestTarget()
+end)
+
+closeBtn.MouseButton1Click:Connect(function()
+	screenGui.Enabled = false
+end)
+
+UserInputService.InputBegan:Connect(function(input)
+	if input.KeyCode == Enum.KeyCode.F then
+		screenGui.Enabled = true
+	end
+end)
+
+-- Mobile Menu Button
+if isMobile then
+	local menuBtn = Instance.new("TextButton")
+	menuBtn.Size = UDim2.new(0, 80, 0, 55)
+	menuBtn.Position = UDim2.new(0, 20, 1, -70)
+	menuBtn.BackgroundColor3 = Color3.fromRGB(28, 28, 32)
+	menuBtn.Text = "Menu"
+	menuBtn.TextColor3 = Color3.new(1,1,1)
+	menuBtn.TextScaled = true
+	menuBtn.Font = Enum.Font.GothamBold
+	menuBtn.Parent = screenGui
+	Instance.new("UICorner", menuBtn).CornerRadius = UDim.new(0, 12)
+	menuBtn.MouseButton1Click:Connect(function() screenGui.Enabled = true end)
+end
+
+print("✅ Ultra Clean Aimbot UI Loaded | Team Check + Modern Design | Press F to reopen")
